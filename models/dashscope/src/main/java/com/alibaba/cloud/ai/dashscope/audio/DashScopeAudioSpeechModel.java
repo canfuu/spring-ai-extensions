@@ -28,7 +28,7 @@ import org.springframework.ai.audio.tts.TextToSpeechPrompt;
 import org.springframework.ai.audio.tts.TextToSpeechResponse;
 import org.springframework.ai.model.ModelOptionsUtils;
 import org.springframework.ai.retry.RetryUtils;
-import org.springframework.retry.support.RetryTemplate;
+import org.springframework.core.retry.RetryTemplate;
 import reactor.core.publisher.Flux;
 
 import java.nio.ByteBuffer;
@@ -79,7 +79,9 @@ public class DashScopeAudioSpeechModel implements TextToSpeechModel {
                 DashScopeWebSocketClient.EventType.RUN_TASK);
 
         logger.info("send run-task");
-        return this.retryTemplate.execute(ctx -> this.audioSpeechApi.streamBinaryOut(runTaskRequest)
+        Flux<ByteBuffer> flux = RetryUtils.execute(this.retryTemplate,
+                () -> this.audioSpeechApi.streamBinaryOut(runTaskRequest));
+        return flux
                 .collectList()
                 .map(byteBuffers -> {
                     // combine all byte buffers
@@ -97,7 +99,7 @@ public class DashScopeAudioSpeechModel implements TextToSpeechModel {
                     combined.get(data);
                     return new TextToSpeechResponse(List.of(new Speech(data)));
                 })
-                .block());
+                .block();
 	}
 
 	@Override
@@ -117,12 +119,13 @@ public class DashScopeAudioSpeechModel implements TextToSpeechModel {
 			DashScopeWebSocketClient.EventType.RUN_TASK);
 
 		logger.info("send run-task");
-		return this.retryTemplate.execute(ctx -> this.audioSpeechApi.streamBinaryOut(runTaskRequest)
-			.map(byteBuffer -> {
-				byte[] data = new byte[byteBuffer.remaining()];
-				byteBuffer.get(data);
-				return new TextToSpeechResponse(List.of(new Speech(data)));
-			}));
+        Flux<ByteBuffer> flux = RetryUtils.execute(this.retryTemplate,
+                () -> this.audioSpeechApi.streamBinaryOut(runTaskRequest));
+        return flux.map(byteBuffer -> {
+                    byte[] data = new byte[byteBuffer.remaining()];
+                    byteBuffer.get(data);
+                    return new TextToSpeechResponse(List.of(new Speech(data)));
+                });
 	}
 
 	public DashScopeAudioSpeechApi.Request createRequest(TextToSpeechPrompt prompt,

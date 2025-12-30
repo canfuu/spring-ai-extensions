@@ -27,8 +27,9 @@ import org.springframework.ai.audio.transcription.AudioTranscriptionPrompt;
 import org.springframework.ai.audio.transcription.AudioTranscriptionResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.http.ResponseEntity;
-import org.springframework.retry.support.RetryTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,9 +69,11 @@ class DashScopeAudioTranscriptionModelTests {
         // Initialize mock objects and test instances
         audioTranscriptionApi = Mockito.mock(DashScopeAudioTranscriptionApi.class);
         defaultOptions = DashScopeAudioTranscriptionOptions.builder().model(TEST_MODEL).build();
-        transcriptionModel = new DashScopeAudioTranscriptionModel(audioTranscriptionApi, defaultOptions, RetryTemplate.builder()
-                .maxAttempts(1)
-                .build());
+        RetryPolicy retryPolicy = RetryPolicy.builder()
+                .maxRetries(1)
+                .build();
+        transcriptionModel = new DashScopeAudioTranscriptionModel(audioTranscriptionApi, defaultOptions,
+                new RetryTemplate(retryPolicy));
     }
 
     @Test

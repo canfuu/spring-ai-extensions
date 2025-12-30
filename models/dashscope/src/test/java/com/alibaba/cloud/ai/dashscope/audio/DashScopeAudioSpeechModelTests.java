@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.ai.audio.tts.TextToSpeechPrompt;
 import org.springframework.ai.audio.tts.TextToSpeechResponse;
-import org.springframework.retry.support.RetryTemplate;
+import org.springframework.core.retry.RetryTemplate;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,7 +65,7 @@ class DashScopeAudioSpeechModelTests {
                 .speed(1.0)
                 .responseFormat(DashScopeAudioSpeechApi.ResponseFormat.MP3)
                 .build();
-        speechModel = new DashScopeAudioSpeechModel(audioSpeechApi, defaultOptions, RetryTemplate.builder().build());
+        speechModel = new DashScopeAudioSpeechModel(audioSpeechApi, defaultOptions, new RetryTemplate());
     }
 
     @Test
